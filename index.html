@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1A4A">
+  <meta name="description" content="Find your next Nairobi home with verified listings and exact directions when you need them.">
+  <title>KejaPin — Find a place that feels like home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      --color-1: #FFFFFF;
+      --color-2: #EEF2FF;
+      --color-3: #7C9CFF;
+      --color-4: #2D5BFF;
+      --color-5: #0B1A4A;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--color-2); color: var(--color-5); font-family: "Plus Jakarta Sans", sans-serif; }
+    button, input, select { font: inherit; }
+    button, a, select { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--color-3); outline-offset: 3px; }
+    .topbar { background: var(--color-5); }
+    .page-shell { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
+    .filter-select { width: 100%; min-height: 48px; border: 1px solid #dce3f7; border-radius: 12px; background: var(--color-1); color: var(--color-5); padding: 0 13px; }
+    .phone-field { display: flex; align-items: center; gap: 10px; min-height: 52px; border: 1px solid #dce3f7; border-radius: 12px; background: var(--color-1); padding: 0 14px; transition: border-color .16s ease, box-shadow .16s ease; }
+    .phone-field:focus-within { border-color: var(--color-4); box-shadow: 0 0 0 3px rgb(124 156 255 / 20%); }
+    .phone-field input { width: 100%; min-width: 0; min-height: 48px; border: 0; outline: 0; background: transparent; color: var(--color-5); }
+    .phone-field input:focus-visible { outline: 0; }
+    .filter-select { cursor: pointer; }
+    .property-card { overflow: hidden; border: 1px solid #e6eaf5; border-radius: 20px; background: var(--color-1); box-shadow: 0 8px 26px rgb(11 26 74 / 5%); transition: transform .18s ease, box-shadow .18s ease; }
+    .property-card:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgb(11 26 74 / 10%); }
+    .cover-image { display: block; width: 100%; height: 205px; object-fit: cover; background: #dfe7fb; }
+    .pill { border-radius: 999px; background: var(--color-2); color: var(--color-5); }
+    .selection-card[aria-pressed="true"] { border-color: var(--color-4); background: #f3f6ff; box-shadow: inset 0 0 0 1px var(--color-4); color: var(--color-4); }
+    .primary-btn { min-height: 48px; border: 0; border-radius: 12px; background: var(--color-4); color: var(--color-1); font-weight: 800; transition: background .16s ease, transform .16s ease; }
+    .primary-btn:hover { background: #1747eb; }
+    .primary-btn:active { transform: scale(.985); }
+    .muted-btn { min-height: 44px; border: 1px solid #dce3f7; border-radius: 12px; background: var(--color-1); color: var(--color-5); font-weight: 700; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; padding: 0; background: rgb(5 15 48 / 62%); backdrop-filter: blur(4px); }
+    .modal-backdrop[hidden] { display: none !important; }
+    .modal-panel { width: 100%; max-height: 94dvh; overflow-y: auto; border-radius: 24px 24px 0 0; background: var(--color-1); box-shadow: 0 24px 80px rgb(3 14 48 / 25%); }
+    .modal-wide { max-width: 760px; }
+    .modal-small { max-width: 440px; }
+    .gallery-main { position: relative; height: 230px; overflow: hidden; background: #e7ecfa; }
+    .gallery-main img { width: 100%; height: 100%; object-fit: cover; }
+    .gallery-thumbs img { width: 66px; height: 52px; border: 2px solid transparent; border-radius: 10px; object-fit: cover; cursor: pointer; }
+    .gallery-thumbs img.active { border-color: var(--color-4); }
+    #property-map { height: 260px; width: 100%; border-radius: 16px; background: #e9eef8; z-index: 1; }
+    .locked-blur { filter: blur(5px); user-select: none; }
+    .toast { position: fixed; z-index: 100; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; width: max-content; max-width: calc(100% - 32px); transform: translate(-50%, 18px); opacity: 0; pointer-events: none; border-radius: 14px; background: var(--color-5); color: white; padding: 13px 18px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px rgb(11 26 74 / 22%); transition: opacity .2s ease, transform .2s ease; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .leaflet-container { font-family: "Plus Jakarta Sans", sans-serif; }
+    .leaflet-popup-content-wrapper { border-radius: 12px; }
+    .skeleton-line { height: 11px; border-radius: 999px; background: #e9edf7; }
+    @media (min-width: 640px) {
+      .page-shell { width: min(1180px, calc(100% - 48px)); }
+      .modal-backdrop { align-items: center; padding: 20px; }
+      .modal-panel { border-radius: 24px; }
+      .gallery-main { height: 280px; }
+      .cover-image { height: 220px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar sticky top-0 z-40 text-white shadow-lg">
+    <div class="page-shell flex min-h-[68px] items-center justify-between gap-3">
+      <a id="home-link" href="#home" class="flex items-center gap-2.5 text-white no-underline" aria-label="KejaPin home">
+        <span class="grid h-10 w-10 place-items-center rounded-[14px] bg-white/10 text-[#7C9CFF]">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8v9.1a1.1 1.1 0 0 1-1.1 1.1H4.1A1.1 1.1 0 0 1 3 19.9v-9.1Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 21v-7h6v7M16.5 8.2h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="8" r="2.3" fill="#2D5BFF" stroke="white" stroke-width="1.4"/></svg>
+        </span>
+        <span class="text-[19px] font-extrabold tracking-[-.7px]">Keja<span class="text-[#7C9CFF]">Pin</span><span class="ml-1 hidden text-[10px] font-bold uppercase tracking-[1.4px] text-white/55 sm:inline">Nairobi homes</span></span>
+      </a>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="unlocked-counter" type="button" aria-pressed="false" class="min-h-[40px] rounded-full border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-bold transition hover:bg-white/20 sm:text-xs">Unlocked (0)</button>
+        <button id="reset-demo" class="min-h-[40px] rounded-xl border border-white/20 px-3 text-[11px] font-bold text-white transition hover:bg-white/10 sm:px-4 sm:text-xs">Reset Demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="home">
+    <section id="stage-welcome" class="screen page-shell flex min-h-[calc(100dvh-68px)] items-center justify-center py-10 sm:py-14" aria-labelledby="welcome-title">
+      <div class="grid w-full max-w-[980px] overflow-hidden rounded-[28px] bg-white shadow-[0_24px_70px_rgba(11,26,74,.12)] md:grid-cols-[1.05fr_.95fr]">
+        <div class="relative hidden min-h-[540px] flex-col justify-between overflow-hidden bg-[#0B1A4A] p-9 text-white md:flex lg:p-12">
+          <div class="absolute -right-20 -top-16 h-72 w-72 rounded-full bg-[#2D5BFF]/35 blur-3xl"></div><div class="absolute -bottom-16 -left-20 h-72 w-72 rounded-full bg-[#7C9CFF]/20 blur-3xl"></div>
+          <div class="relative"><span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-2 text-[10px] font-extrabold uppercase tracking-[1px] text-[#cbd6ff]">Nairobi homes, made simple</span><h2 class="mt-8 max-w-sm text-[40px] font-extrabold leading-[1.1] tracking-[-1.4px]">A better way to find your <span class="text-[#91aaff]">next keja.</span></h2><p class="mt-4 max-w-sm text-sm leading-6 text-white/70">Browse verified rentals, see the neighborhood first, then unlock the exact pin only when a home feels right.</p></div>
+          <div class="relative space-y-3 text-xs font-bold text-white/80"><p>✓ Verified Nairobi rental listings</p><p>✓ One clear fee per exact pin</p><p>✓ Find your way straight to the door</p></div>
+        </div>
+        <div class="p-6 sm:p-9 lg:p-12">
+          <div class="mb-7 md:hidden"><p class="text-xs font-extrabold uppercase tracking-[1px] text-[#2D5BFF]">Welcome to KejaPin</p><h1 class="mt-2 text-3xl font-extrabold tracking-[-1px]">Find your next keja.</h1></div>
+          <div class="hidden md:block"><p class="text-xs font-extrabold uppercase tracking-[1px] text-[#2D5BFF]">Your search starts here</p><h1 id="welcome-title" class="mt-2 text-[27px] font-extrabold tracking-[-.8px]">Welcome to KejaPin</h1><p class="mt-2 text-sm leading-6 text-[#7180a3]">Sign in with your name and M-Pesa number to get started.</p></div>
+          <form id="login-form" class="mt-7 space-y-4">
+            <label class="block text-xs font-extrabold" for="login-name">Your name<input id="login-name" class="filter-select mt-2 normal-case tracking-normal" type="text" autocomplete="name" placeholder="e.g. Amina" maxlength="60" required></label>
+            <label class="block text-xs font-extrabold" for="login-phone">Kenyan phone number</label>
+            <div class="phone-field flex items-center gap-2.5 rounded-xl border px-3.5 py-3 focus-within:border-[#2D5BFF]"><span class="shrink-0 text-sm font-bold text-[#7180a3]" aria-hidden="true">🇰🇪</span><input id="login-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX" aria-describedby="login-phone-error" required></div>
+            <p id="login-phone-error" class="hidden text-xs font-bold text-red-600" role="alert"></p>
+            <button class="primary-btn mt-2 w-full px-4" type="submit">Start House Hunting →</button>
+          </form>
+          <div class="my-5 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[1px] text-[#9aa4b8]"><span class="h-px flex-1 bg-[#e8ecf5]"></span>or explore first<span class="h-px flex-1 bg-[#e8ecf5]"></span></div>
+          <button id="continue-guest" type="button" class="muted-btn w-full px-4 text-sm">Continue as Demo Guest</button>
+          <p class="mt-4 text-center text-[10px] leading-5 text-[#8a95ac]">Your details stay in this browser for this prototype. No account is created.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="stage-location" class="screen hidden page-shell min-h-[calc(100dvh-68px)] py-8 sm:py-12" hidden aria-labelledby="location-title">
+      <div class="mx-auto max-w-[900px]">
+        <button id="back-to-welcome" type="button" class="mb-5 inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-xs font-extrabold text-[#49608e] hover:bg-white">← Back</button>
+        <div class="rounded-[26px] border border-[#e3e9f8] bg-white p-5 shadow-[0_16px_50px_rgba(11,26,74,.07)] sm:p-8">
+          <p class="text-xs font-extrabold uppercase tracking-[1px] text-[#2D5BFF]">Step 2 · Set your search</p><h1 id="location-title" tabindex="-1" class="mt-2 text-[27px] font-extrabold tracking-[-.8px] sm:text-3xl">Where would you like to live?</h1><p class="mt-2 text-sm text-[#7180a3]">Choose a neighborhood and home size. You can refine your search later.</p>
+          <h2 class="mb-3 mt-7 text-xs font-extrabold uppercase tracking-[.8px] text-[#58688c]">Choose a location</h2>
+          <div id="location-options" class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <button type="button" class="selection-card rounded-xl border border-[#dce3f7] bg-white p-3 text-left text-xs font-extrabold transition hover:border-[#7C9CFF]" data-location-choice="" aria-pressed="false">All locations</button>
+            <button type="button" class="selection-card rounded-xl border border-[#dce3f7] bg-white p-3 text-left text-xs font-extrabold transition hover:border-[#7C9CFF]" data-location-choice="Roysambu" aria-pressed="false">Roysambu</button>
+            <button type="button" class="selection-card rounded-xl border border-[#dce3f7] bg-white p-3 text-left text-xs font-extrabold transition hover:border-[#7C9CFF]" data-location-choice="Ruaka" aria-pressed="false">Ruaka</button>
+            <button type="button" class="selection-card rounded-xl border border-[#dce3f7] bg-white p-3 text-left text-xs font-extrabold transition hover:border-[#7C9CFF]" data-location-choice="Kilimani" aria-pressed="false">Kilimani</button>
+            <button type="button" class="selection-card rounded-xl border border-[#dce3f7] bg-white p-3 text-left text-xs font-extrabold transition hover:border-[#7C9CFF]" data-location-choice="South B" aria-pressed="false">South B</button>
+          </div>
+          <h2 class="mb-3 mt-7 text-xs font-extrabold uppercase tracking-[.8px] text-[#58688c]">What size home?</h2>
+          <div id="size-options" class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <button type="button" class="selection-card rounded-xl border border-[#dce3f7] bg-white p-3 text-left transition hover:border-[#7C9CFF]" data-size-choice="" aria-pressed="false"><span class="block text-xs font-extrabold">Any size</span><span class="mt-1 block text-[10px] font-bold text-[#7180a3]">Browse every size</span></button>
+            <button type="button" class="selection-card rounded-xl border border-[#dce3f7] bg-white p-3 text-left transition hover:border-[#7C9CFF]" data-size-choice="Single Room" aria-pressed="false"><span class="block text-xs font-extrabold">Single Room</span><span class="mt-1 block text-[10px] font-bold text-[#7180a3]">Pin unlock · KES 200</span></button>
+            <button type="button" class="selection-card rounded-xl border border-[#dce3f7] bg-white p-3 text-left transition hover:border-[#7C9CFF]" data-size-choice="Bedsitter" aria-pressed="false"><span class="block text-xs font-extrabold">Bedsitter</span><span class="mt-1 block text-[10px] font-bold text-[#7180a3]">Pin unlock · KES 350</span></button>
+            <button type="button" class="selection-card rounded-xl border border-[#dce3f7] bg-white p-3 text-left transition hover:border-[#7C9CFF]" data-size-choice="2-Bedroom" aria-pressed="false"><span class="block text-xs font-extrabold">2-Bedroom</span><span class="mt-1 block text-[10px] font-bold text-[#7180a3]">Pin unlock · KES 500</span></button>
+            <button type="button" class="selection-card rounded-xl border border-[#dce3f7] bg-white p-3 text-left transition hover:border-[#7C9CFF]" data-size-choice="3-Bedroom" aria-pressed="false"><span class="block text-xs font-extrabold">3-Bedroom</span><span class="mt-1 block text-[10px] font-bold text-[#7180a3]">Pin unlock · KES 650</span></button>
+          </div>
+          <div class="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button id="show-matching-houses" type="button" class="primary-btn px-6">Show Matching Houses →</button></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="stage-listings" class="hidden" hidden>
+    <section class="bg-[#0B1A4A] pb-10 pt-8 text-white sm:pb-12 sm:pt-12">
+      <div class="page-shell">
+        <div class="max-w-[720px]">
+          <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-[#cbd6ff]"><span class="h-2 w-2 rounded-full bg-[#67e8a5]"></span> VERIFIED HOMES. EXACT PINS WHEN YOU'RE READY.</div>
+          <h1 class="max-w-[660px] text-[34px] font-extrabold leading-[1.12] tracking-[-1.8px] sm:text-[52px]">Find your next place.<br><span class="text-[#91aaff]">Skip the guesswork.</span></h1>
+          <p class="mt-4 max-w-[560px] text-sm leading-6 text-white/70 sm:text-base">Real Nairobi rentals, checked by our team. Browse for free, then pay once to unlock the exact pin and caretaker details.</p>
+        </div>
+        <div class="mt-7 flex flex-wrap gap-2 text-[11px] font-bold text-white/80 sm:mt-8 sm:gap-3 sm:text-xs">
+          <span class="rounded-full bg-white/10 px-3 py-2">✓ Local, verified listings</span><span class="rounded-full bg-white/10 px-3 py-2">✓ One-time unlock fee</span><span class="rounded-full bg-white/10 px-3 py-2">✓ M-Pesa friendly</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sticky top-[68px] z-30 border-b border-[#dce4fb] bg-[#EEF2FF]/95 py-4 backdrop-blur-md" aria-label="Filter properties">
+      <div class="page-shell">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <div><p class="text-[11px] font-extrabold uppercase tracking-[1.2px] text-[#64749f]">Find your fit</p><p class="mt-0.5 text-xs font-semibold text-[#0B1A4A]">Filters update instantly</p></div>
+          <button id="reset-filters" class="min-h-[40px] rounded-xl px-3 text-xs font-extrabold text-[#2D5BFF] hover:bg-white">Reset filters</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+          <label class="text-[10px] font-bold uppercase tracking-[.8px] text-[#596889]">Location<select id="location-filter" class="filter-select mt-1.5 text-sm font-semibold normal-case tracking-normal"><option value="">All locations</option><option>Roysambu</option><option>Ruaka</option><option>Kilimani</option><option>South B</option></select></label>
+          <label class="text-[10px] font-bold uppercase tracking-[.8px] text-[#596889]">House size<select id="size-filter" class="filter-select mt-1.5 text-sm font-semibold normal-case tracking-normal"><option value="">All sizes</option><option>Single Room</option><option>Bedsitter</option><option>2-Bedroom</option><option>3-Bedroom</option></select></label>
+          <label class="text-[10px] font-bold uppercase tracking-[.8px] text-[#596889]">Max rent (KES)<select id="rent-filter" class="filter-select mt-1.5 text-sm font-semibold normal-case tracking-normal"><option value="">Any budget</option><option value="10000">Up to 10,000</option><option value="15000">Up to 15,000</option><option value="30000">Up to 30,000</option><option value="50000">Up to 50,000</option><option value="85000">Up to 85,000</option></select></label>
+          <div class="flex items-end"><div id="match-count" class="flex min-h-[48px] w-full items-center rounded-xl border border-[#dce3f7] bg-white px-3 text-xs font-bold text-[#0B1A4A]">8 homes match</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-shell pb-16 pt-7 sm:pt-9" aria-labelledby="homes-heading">
+      <div class="mb-5 flex items-end justify-between gap-3">
+        <div><p class="text-xs font-bold text-[#2D5BFF]">A better way to house-hunt</p><h2 id="homes-heading" tabindex="-1" class="mt-1 text-[23px] font-extrabold tracking-[-.7px] sm:text-[28px]">Homes worth seeing</h2></div>
+        <button id="back-to-location" type="button" class="min-h-10 rounded-xl px-3 text-xs font-extrabold text-[#2D5BFF] hover:bg-white">← Back to preferences</button>
+      </div>
+      <div id="listings-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"></div>
+      <div id="empty-state" class="hidden rounded-2xl border border-dashed border-[#b8c5e8] bg-white px-6 py-12 text-center"><div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#EEF2FF] text-2xl">⌕</div><h3 class="mt-4 text-lg font-extrabold">No homes match those filters</h3><p class="mt-1 text-sm text-[#667493]">Try another location or a higher rent limit.</p><button id="empty-reset" class="primary-btn mt-5 px-5">Clear filters</button></div>
+      <div class="mt-8 rounded-2xl border border-[#dfe5f5] bg-white p-5 sm:flex sm:items-center sm:justify-between sm:gap-5 sm:p-6"><div><p class="text-sm font-extrabold">Your search should feel safe.</p><p class="mt-1 text-xs leading-5 text-[#677493]">Every listing is checked for freshness. Your unlock fee goes toward accurate directions and verified caretaker contacts.</p></div><div class="mt-4 flex shrink-0 items-center gap-2 text-xs font-bold text-[#365181] sm:mt-0"><span class="grid h-9 w-9 place-items-center rounded-full bg-[#EEF2FF] text-[#2D5BFF]">✓</span> No subscription. Pay per pin.</div></div>
+    </section>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="hidden border-t border-[#dfe5f5] bg-white py-6" hidden><div class="page-shell flex flex-col gap-1 text-[11px] font-semibold text-[#7a86a1] sm:flex-row sm:items-center sm:justify-between"><span>© 2026 KejaPin · Nairobi, Kenya</span><span>Find a home. Make it yours.</span></div></footer>
+
+  <div id="detail-modal" class="modal-backdrop hidden" hidden role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <section class="modal-panel modal-wide">
+      <div class="sticky top-0 z-10 flex items-center justify-between border-b border-[#edf0f7] bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+        <div><p class="text-[10px] font-extrabold uppercase tracking-[1px] text-[#2D5BFF]">Property details</p><h2 id="detail-title" class="mt-0.5 text-base font-extrabold">Home details</h2></div>
+        <button class="close-modal grid h-10 w-10 place-items-center rounded-full bg-[#EEF2FF] text-xl font-bold" aria-label="Close details">×</button>
+      </div>
+      <div id="detail-content" class="p-4 sm:p-6"></div>
+    </section>
+  </div>
+
+  <div id="payment-modal" class="modal-backdrop hidden" hidden role="dialog" aria-modal="true" aria-labelledby="payment-title">
+    <section class="modal-panel modal-small p-5 sm:p-7">
+      <div class="flex items-start justify-between gap-3">
+        <div><p class="text-[10px] font-extrabold uppercase tracking-[1px] text-[#2D5BFF]">Secure checkout · M-Pesa</p><h2 id="payment-title" class="mt-1 text-xl font-extrabold">Unlock this exact pin</h2></div>
+        <button id="close-payment" class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#EEF2FF] text-xl font-bold" aria-label="Close payment">×</button>
+      </div>
+      <div class="mt-5 flex items-center justify-between rounded-2xl bg-[#EEF2FF] p-4"><div><p id="payment-property-name" class="text-sm font-extrabold">Property</p><p id="payment-property-size" class="mt-1 text-xs font-semibold text-[#687697]">House size</p></div><p id="payment-fee" class="text-lg font-extrabold text-[#2D5BFF]">KES 200</p></div>
+      <form id="payment-form" class="mt-5">
+        <label for="phone-number" class="text-xs font-extrabold">M-Pesa phone number</label>
+        <div class="phone-field mt-2 flex items-center gap-2.5 rounded-xl border px-3.5 py-3 focus-within:border-[#2D5BFF]"><span class="shrink-0 text-sm font-bold text-[#7180a3]" aria-hidden="true">🇰🇪</span><input id="phone-number" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX" aria-describedby="phone-help phone-error" required></div>
+        <p id="phone-help" class="mt-2 text-[11px] leading-5 text-[#7180a3]">Use a Kenyan number starting with 07, 01, or +254.</p><p id="phone-error" class="mt-1 hidden text-xs font-bold text-red-600" role="alert"></p>
+        <div id="payment-status" class="mt-4 hidden rounded-xl border border-[#dce5ff] bg-[#f7f9ff] p-4 text-center text-sm font-bold text-[#2445a6]" role="status" aria-live="polite"></div>
+        <div id="payment-success" class="mt-4 hidden rounded-xl border border-[#b8efd1] bg-[#effcf4] p-4 text-center" role="status"><div class="mx-auto grid h-10 w-10 place-items-center rounded-full bg-[#d6f7e4] text-lg text-[#14814b]">✓</div><p class="mt-2 text-sm font-extrabold text-[#126b41]">Payment confirmed</p><p id="receipt-number" class="mt-1 text-xs font-semibold text-[#42745c]"></p></div>
+        <button id="pay-button" class="primary-btn mt-5 w-full" type="submit">Pay KES 200 with M-Pesa</button>
+        <p class="mt-3 text-center text-[10px] leading-4 text-[#8993aa]">Demo simulation only. No real payment is made.</p>
+      </form>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
